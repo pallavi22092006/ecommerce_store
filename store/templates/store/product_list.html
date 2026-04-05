@@ -1,0 +1,332 @@
+{% extends 'store/base.html' %}
+{% load static %}
+
+{% block title %}Products - E-Store{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar Filters -->
+        <div class="col-lg-3">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-filter"></i> Categories</h5>
+                </div>
+                <div class="list-group list-group-flush">
+                    <a href="{% url 'product_list' %}" class="list-group-item list-group-item-action {% if not current_category %}active{% endif %}">
+                        All Products
+                    </a>
+                    {% for category in categories %}
+                        <a href="?category={{ category.id }}{% if search_query %}&search={{ search_query }}{% endif %}" 
+                           class="list-group-item list-group-item-action {% if current_category|add:0 == category.id %}active{% endif %}">
+                            {{ category.name }}
+                        </a>
+                        {% if category.subcategories.all %}
+                            <div class="ms-3">
+                                {% for subcat in category.subcategories.all %}
+                                    <a href="?category={{ subcat.id }}{% if search_query %}&search={{ search_query }}{% endif %}" 
+                                       class="list-group-item list-group-item-action ps-4 {% if current_category|add:0 == subcat.id %}active{% endif %}">
+                                        <i class="fas fa-angle-right"></i> {{ subcat.name }}
+                                    </a>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <!-- FIXED: Price Range Filter - No more "None" values -->
+            <div class="card mb-4">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0"><i class="fas fa-tag"></i> Price Range</h5>
+    </div>
+    <div class="card-body">
+        <form method="GET" action="{% url 'product_list' %}" id="priceFilterForm">
+            <!-- Preserve existing filters -->
+            {% if current_category %}
+                <input type="hidden" name="category" value="{{ current_category }}">
+            {% endif %}
+            {% if search_query %}
+                <input type="hidden" name="search" value="{{ search_query }}">
+            {% endif %}
+            {% if sort_by %}
+                <input type="hidden" name="sort" value="{{ sort_by }}">
+            {% endif %}
+            
+            <div class="mb-3">
+                <label class="form-label">Minimum Price ($)</label>
+                <input type="number" 
+                       name="min_price" 
+                       class="form-control" 
+                       value="{{ min_price|default:'' }}" 
+                       placeholder="0" 
+                       min="0"
+                       step="1">
+            </div>
+            
+            <div class="mb-3">
+                <label class="form-label">Maximum Price ($)</label>
+                <input type="number" 
+                       name="max_price" 
+                       class="form-control" 
+                       value="{{ max_price|default:'' }}" 
+                       placeholder="Any" 
+                       min="0"
+                       step="1">
+            </div>
+            
+            <button type="submit" class="btn btn-primary w-100 mb-2">
+                <i class="fas fa-filter"></i> Apply Filter
+            </button>
+            
+            <a href="{% url 'product_list' %}" class="btn btn-secondary w-100">
+                <i class="fas fa-undo"></i> Clear All Filters
+            </a>
+        </form>
+    </div>
+</div>
+        
+        <!-- Products Grid -->
+        <div class="col-lg-9">
+            <!-- Sorting and Results Info -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h4>Products</h4>
+                    <p class="text-muted">Showing {{ products.start_index }}-{{ products.end_index }} of {{ products.paginator.count }} products</p>
+                </div>
+                <div>
+                    <form method="GET" class="d-flex" id="sortingForm">
+                        {% if current_category %}
+                            <input type="hidden" name="category" value="{{ current_category }}">
+                        {% endif %}
+                        {% if search_query %}
+                            <input type="hidden" name="search" value="{{ search_query }}">
+                        {% endif %}
+                        {% if min_price and min_price != 'None' %}
+                            <input type="hidden" name="min_price" value="{{ min_price }}">
+                        {% endif %}
+                        {% if max_price and max_price != 'None' %}
+                            <input type="hidden" name="max_price" value="{{ max_price }}">
+                        {% endif %}
+                        <select name="sort" class="form-select" onchange="this.form.submit()">
+                            <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Newest First</option>
+                            <option value="price_low" {% if sort_by == 'price_low' %}selected{% endif %}>Price: Low to High</option>
+                            <option value="price_high" {% if sort_by == 'price_high' %}selected{% endif %}>Price: High to Low</option>
+                            <option value="name_asc" {% if sort_by == 'name_asc' %}selected{% endif %}>Name: A to Z</option>
+                            <option value="name_desc" {% if sort_by == 'name_desc' %}selected{% endif %}>Name: Z to A</option>
+                        </select>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Products Grid -->
+            <div class="row">
+                {% for product in products %}
+                    <div class="col-md-4 col-sm-6 mb-4">
+                        <div class="card h-100 product-card">
+                            {% if product.discount_percent > 0 %}
+                                <div class="badge bg-danger position-absolute top-0 start-0 m-2">
+                                    -{{ product.discount_percent }}%
+                                </div>
+                            {% endif %}
+                            <a href="{% url 'product_detail' product.id product.slug %}">
+                                <img src="{{ product.image_url }}" class="card-img-top" alt="{{ product.name }}" style="height: 200px; object-fit: cover;">
+                            </a>
+                            <div class="card-body">
+                                <h5 class="card-title">
+                                    <a href="{% url 'product_detail' product.id product.slug %}" class="text-decoration-none text-dark">
+                                        {{ product.name|truncatechars:30 }}
+                                    </a>
+                                </h5>
+                                <p class="card-text text-muted small">{{ product.short_description|truncatechars:60 }}</p>
+                                <div class="mb-2">
+                                    {% if product.compare_price %}
+                                        <span class="text-muted text-decoration-line-through">${{ product.compare_price }}</span>
+                                    {% endif %}
+                                    <span class="text-primary fw-bold fs-5">${{ product.price }}</span>
+                                </div>
+                                <div class="d-grid gap-2">
+                                    <!-- FIXED: View Details button with proper URL -->
+                                    <a href="{% url 'product_detail' product.id product.slug %}" class="btn btn-outline-primary btn-sm">
+                                        <i class="fas fa-eye"></i> View Details
+                                    </a>
+                                    <!-- FIXED: Add to Cart button - Added check for stock and removed user authentication requirement temporarily for testing -->
+                                    {% if product.in_stock %}
+                                        <a href="{% url 'add_to_cart' product.id %}" class="btn btn-primary btn-sm add-to-cart-btn" data-product-id="{{ product.id }}">
+                                            <i class="fas fa-cart-plus"></i> Add to Cart
+                                        </a>
+                                    {% else %}
+                                        <button class="btn btn-secondary btn-sm" disabled>
+                                            <i class="fas fa-times-circle"></i> Out of Stock
+                                        </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="col-12">
+                        <div class="alert alert-info text-center">
+                            <i class="fas fa-info-circle"></i> No products found.
+                            <br>
+                            <a href="{% url 'product_list' %}" class="btn btn-primary mt-2">Clear Filters</a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+            
+            <!-- Pagination -->
+            {% if products.has_other_pages %}
+                <nav aria-label="Page navigation">
+                    <ul class="pagination justify-content-center">
+                        {% if products.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ products.previous_page_number }}{% if current_category %}&category={{ current_category }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}{% if min_price and min_price != 'None' %}&min_price={{ min_price }}{% endif %}{% if max_price and max_price != 'None' %}&max_price={{ max_price }}{% endif %}">
+                                    Previous
+                                </a>
+                            </li>
+                        {% endif %}
+                        
+                        {% for num in products.paginator.page_range %}
+                            {% if products.number == num %}
+                                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                            {% elif num > products.number|add:'-3' and num < products.number|add:'3' %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ num }}{% if current_category %}&category={{ current_category }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}{% if min_price and min_price != 'None' %}&min_price={{ min_price }}{% endif %}{% if max_price and max_price != 'None' %}&max_price={{ max_price }}{% endif %}">
+                                        {{ num }}
+                                    </a>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if products.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ products.next_page_number }}{% if current_category %}&category={{ current_category }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}{% if min_price and min_price != 'None' %}&min_price={{ min_price }}{% endif %}{% if max_price and max_price != 'None' %}&max_price={{ max_price }}{% endif %}">
+                                    Next
+                                </a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Featured Products Section -->
+{% if featured_products %}
+    <div class="container mt-5">
+        <h3 class="text-center mb-4">Featured Products</h3>
+        <div class="row">
+            {% for product in featured_products %}
+                <div class="col-md-3 col-sm-6 mb-4">
+                    <div class="card h-100">
+                        <img src="{{ product.image_url }}" class="card-img-top" alt="{{ product.name }}" style="height: 150px; object-fit: cover;">
+                        <div class="card-body">
+                            <h6 class="card-title">{{ product.name|truncatechars:25 }}</h6>
+                            <p class="card-text text-primary fw-bold">${{ product.price }}</p>
+                            <a href="{% url 'product_detail' product.id product.slug %}" class="btn btn-sm btn-outline-primary w-100">View</a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Add to cart with AJAX (optional - removes page reload)
+document.addEventListener('DOMContentLoaded', function() {
+    const addToCartButtons = document.querySelectorAll('.add-to-cart-btn');
+    
+    addToCartButtons.forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.preventDefault();
+            const productId = this.getAttribute('data-product-id');
+            const url = this.getAttribute('href');
+            
+            // Show loading state
+            const originalText = this.innerHTML;
+            this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Adding...';
+            this.disabled = true;
+            
+            // Make AJAX request
+            fetch(url, {
+                method: 'GET',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Show success message
+                    showNotification(data.message, 'success');
+                    // Update cart count in navbar
+                    const cartCount = document.querySelector('.badge.bg-danger');
+                    if (cartCount) {
+                        cartCount.textContent = data.cart_total;
+                        if (data.cart_total === 0) {
+                            cartCount.style.display = 'none';
+                        } else {
+                            cartCount.style.display = 'inline-block';
+                        }
+                    }
+                } else {
+                    showNotification(data.message || 'Error adding to cart', 'danger');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showNotification('Error adding to cart. Please try again.', 'danger');
+            })
+            .finally(() => {
+                // Reset button
+                this.innerHTML = originalText;
+                this.disabled = false;
+            });
+        });
+    });
+});
+
+// Show notification function
+function showNotification(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed top-0 end-0 m-3`;
+    alertDiv.style.zIndex = '9999';
+    alertDiv.style.minWidth = '300px';
+    alertDiv.innerHTML = `
+        <i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i>
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    document.body.appendChild(alertDiv);
+    
+    setTimeout(() => {
+        alertDiv.style.opacity = '0';
+        setTimeout(() => {
+            alertDiv.remove();
+        }, 300);
+    }, 3000);
+}
+
+// Fix for price filter - prevent None values
+const priceFilterForm = document.getElementById('priceFilterForm');
+if (priceFilterForm) {
+    priceFilterForm.addEventListener('submit', function(e) {
+        const minPrice = this.querySelector('input[name="min_price"]');
+        const maxPrice = this.querySelector('input[name="max_price"]');
+        
+        if (minPrice && (minPrice.value === 'None' || minPrice.value === '')) {
+            minPrice.disabled = true;
+        }
+        
+        if (maxPrice && (maxPrice.value === 'None' || maxPrice.value === '')) {
+            maxPrice.disabled = true;
+        }
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,373 @@
+{% extends 'store/base.html' %}
+
+{% block title %}Checkout - E-Store{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2 class="mb-4"><i class="fas fa-credit-card"></i> Checkout</h2>
+
+    <div class="row">
+        <div class="col-md-7">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-shipping-fast"></i> Shipping Information</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" id="checkout-form">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label for="id_shipping_address" class="form-label">Shipping Address *</label>
+                            {{ form.shipping_address }}
+                            {% if form.shipping_address.errors %}
+                                <div class="text-danger">{{ form.shipping_address.errors }}</div>
+                            {% endif %}
+                            <small class="text-muted">Enter your complete shipping address</small>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="id_billing_address" class="form-label">Billing Address (Optional)</label>
+                            {{ form.billing_address }}
+                            {% if form.billing_address.errors %}
+                                <div class="text-danger">{{ form.billing_address.errors }}</div>
+                            {% endif %}
+                            <small class="text-muted">Leave blank if same as shipping address</small>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="id_phone" class="form-label">Phone Number *</label>
+                                    {{ form.phone }}
+                                    {% if form.phone.errors %}
+                                        <div class="text-danger">{{ form.phone.errors }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="id_email" class="form-label">Email Address *</label>
+                                    {{ form.email }}
+                                    {% if form.email.errors %}
+                                        <div class="text-danger">{{ form.email.errors }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Payment Method *</label>
+                            <div class="row">
+                                {% for radio in form.payment_method %}
+                                    <div class="col-md-6 mb-2">
+                                        <div class="card payment-method-card">
+                                            <div class="card-body py-2">
+                                                <label class="d-flex align-items-center cursor-pointer mb-0">
+                                                    {{ radio.tag }}
+                                                    <span class="ms-2">
+                                                        {% if radio.data.value == 'cod' %}
+                                                            <i class="fas fa-money-bill-wave text-success"></i>
+                                                            <strong>Cash on Delivery</strong>
+                                                            <br>
+                                                            <small class="text-muted">Pay when you receive</small>
+                                                        {% elif radio.data.value == 'card' %}
+                                                            <i class="fas fa-credit-card text-primary"></i>
+                                                            <strong>Credit/Debit Card</strong>
+                                                            <br>
+                                                            <small class="text-muted">Secure card payment</small>
+                                                        {% elif radio.data.value == 'paypal' %}
+                                                            <i class="fab fa-paypal text-info"></i>
+                                                            <strong>PayPal</strong>
+                                                            <br>
+                                                            <small class="text-muted">Pay with PayPal</small>
+                                                        {% endif %}
+                                                    </span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            {% if form.payment_method.errors %}
+                                <div class="text-danger">{{ form.payment_method.errors }}</div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="id_notes" class="form-label">Order Notes (Optional)</label>
+                            {{ form.notes }}
+                            {% if form.notes.errors %}
+                                <div class="text-danger">{{ form.notes.errors }}</div>
+                            {% endif %}
+                            <small class="text-muted">Any special instructions for delivery</small>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="fas fa-check-circle"></i> Place Order
+                            </button>
+                            <a href="{% url 'cart_view' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left"></i> Back to Cart
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-5">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-shopping-cart"></i> Order Summary</h5>
+                </div>
+                <div class="card-body">
+                    {% for item in cart.items.all %}
+                        <div class="d-flex justify-content-between mb-2">
+                            <div>
+                                <strong>{{ item.product.name }}</strong>
+                                <br>
+                                <small class="text-muted">Quantity: {{ item.quantity }}</small>
+                            </div>
+                            <div class="text-end">
+                                <strong>${{ item.total_price|floatformat:2 }}</strong>
+                            </div>
+                        </div>
+                        {% if not forloop.last %}
+                            <hr class="my-2">
+                        {% endif %}
+                    {% endfor %}
+                    
+                    <hr class="my-3">
+                    
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Subtotal:</span>
+                        <span>${{ cart.subtotal|floatformat:2 }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Tax (10%):</span>
+                        <span>${{ cart.tax|floatformat:2 }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Shipping:</span>
+                        <span>$50.00</span>
+                    </div>
+                    
+                    <hr class="my-3">
+                    
+                    <div class="d-flex justify-content-between mb-3">
+                        <strong class="fs-5">Grand Total:</strong>
+                        <strong class="text-primary fs-4">${{ cart.grand_total|floatformat:2 }}</strong>
+                    </div>
+                    
+                    <div class="alert alert-info small mb-0">
+                        <i class="fas fa-info-circle"></i> 
+                        Free shipping on orders over $500!
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mt-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <i class="fas fa-lock text-muted"></i>
+                            <span class="small text-muted">Secure Checkout</span>
+                        </div>
+                        <div>
+                            <i class="fab fa-cc-visa fa-2x text-muted"></i>
+                            <i class="fab fa-cc-mastercard fa-2x text-muted"></i>
+                            <i class="fab fa-cc-paypal fa-2x text-muted"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .payment-method-card {
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border: 2px solid #dee2e6;
+    }
+    
+    .payment-method-card:hover {
+        border-color: #0d6efd;
+        background-color: #f8f9fa;
+        transform: translateY(-2px);
+    }
+    
+    .payment-method-card:has(input:checked) {
+        border-color: #198754;
+        background-color: #d1e7dd;
+    }
+    
+    input[type="radio"] {
+        transform: scale(1.2);
+        cursor: pointer;
+    }
+    
+    .cursor-pointer {
+        cursor: pointer;
+    }
+    
+    #checkout-form textarea,
+    #checkout-form input {
+        transition: all 0.3s ease;
+    }
+    
+    #checkout-form textarea:focus,
+    #checkout-form input:focus {
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Payment method card click handler
+    document.addEventListener('DOMContentLoaded', function() {
+        const paymentCards = document.querySelectorAll('.payment-method-card');
+        
+        paymentCards.forEach(card => {
+            card.addEventListener('click', function(e) {
+                // Don't trigger if clicking on the radio button directly (to avoid double toggle)
+                if (e.target.type !== 'radio') {
+                    const radio = this.querySelector('input[type="radio"]');
+                    if (radio) {
+                        radio.checked = true;
+                        
+                        // Trigger change event
+                        const changeEvent = new Event('change', { bubbles: true });
+                        radio.dispatchEvent(changeEvent);
+                    }
+                }
+            });
+        });
+        
+        // Highlight selected payment method on load
+        const selectedRadio = document.querySelector('input[name="payment_method"]:checked');
+        if (selectedRadio) {
+            const parentCard = selectedRadio.closest('.payment-method-card');
+            if (parentCard) {
+                parentCard.classList.add('border-success');
+            }
+        }
+        
+        // Auto-fill billing address checkbox functionality
+        const billingAddressField = document.getElementById('id_billing_address');
+        const shippingAddressField = document.getElementById('id_shipping_address');
+        
+        if (billingAddressField && shippingAddressField) {
+            // Add a checkbox to copy shipping address
+            const copyAddressHtml = `
+                <div class="form-check mt-2">
+                    <input class="form-check-input" type="checkbox" id="copyAddressCheck">
+                    <label class="form-check-label" for="copyAddressCheck">
+                        Billing address same as shipping address
+                    </label>
+                </div>
+            `;
+            
+            // Insert after billing address field
+            billingAddressField.parentElement.insertAdjacentHTML('beforeend', copyAddressHtml);
+            
+            const copyCheckbox = document.getElementById('copyAddressCheck');
+            
+            copyCheckbox.addEventListener('change', function() {
+                if (this.checked) {
+                    billingAddressField.value = shippingAddressField.value;
+                    billingAddressField.readOnly = true;
+                } else {
+                    billingAddressField.value = '';
+                    billingAddressField.readOnly = false;
+                }
+            });
+            
+            // Update billing address when shipping address changes if checkbox is checked
+            shippingAddressField.addEventListener('input', function() {
+                if (copyCheckbox.checked) {
+                    billingAddressField.value = this.value;
+                }
+            });
+        }
+    });
+    
+    // Form validation
+    const checkoutForm = document.getElementById('checkout-form');
+    if (checkoutForm) {
+        checkoutForm.addEventListener('submit', function(e) {
+            const shippingAddress = document.getElementById('id_shipping_address');
+            const phone = document.getElementById('id_phone');
+            const email = document.getElementById('id_email');
+            const paymentMethod = document.querySelector('input[name="payment_method"]:checked');
+            
+            let hasError = false;
+            let errorMessage = '';
+            
+            if (!shippingAddress.value.trim()) {
+                errorMessage = 'Please enter your shipping address';
+                hasError = true;
+            } else if (!phone.value.trim()) {
+                errorMessage = 'Please enter your phone number';
+                hasError = true;
+            } else if (!email.value.trim()) {
+                errorMessage = 'Please enter your email address';
+                hasError = true;
+            } else if (!isValidEmail(email.value.trim())) {
+                errorMessage = 'Please enter a valid email address';
+                hasError = true;
+            } else if (!paymentMethod) {
+                errorMessage = 'Please select a payment method';
+                hasError = true;
+            }
+            
+            if (hasError) {
+                e.preventDefault();
+                showNotification(errorMessage, 'danger');
+            } else {
+                // Show loading spinner
+                const submitBtn = this.querySelector('button[type="submit"]');
+                const originalText = submitBtn.innerHTML;
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+                submitBtn.disabled = true;
+                
+                // Don't prevent default, let form submit normally
+                setTimeout(() => {
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+                }, 30000); // Reset after 30 seconds in case of error
+            }
+        });
+    }
+    
+    // Email validation helper
+    function isValidEmail(email) {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return emailRegex.test(email);
+    }
+    
+    // Show notification function (if not already defined)
+    function showNotification(message, type) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed top-0 end-0 m-3`;
+        alertDiv.style.zIndex = '9999';
+        alertDiv.style.minWidth = '300px';
+        alertDiv.innerHTML = `
+            <i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i>
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.body.appendChild(alertDiv);
+        
+        setTimeout(() => {
+            alertDiv.style.opacity = '0';
+            setTimeout(() => {
+                alertDiv.remove();
+            }, 300);
+        }, 5000);
+    }
+</script>
+{% endblock %}

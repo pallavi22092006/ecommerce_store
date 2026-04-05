@@ -1,0 +1,393 @@
+{% extends 'store/base.html' %}
+{% load static %}
+
+{% block title %}{{ product.name }} - E-Store{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <!-- Product Images -->
+        <div class="col-md-6">
+            <div class="product-gallery">
+                <img src="{{ product.image_url }}" class="img-fluid rounded mb-3" id="main-product-image" alt="{{ product.name }}">
+                <div class="row">
+                    {% if product.image %}
+                    <div class="col-3">
+                        <img src="{{ product.image.url }}" class="img-thumbnail" onclick="changeMainImage(this)" style="cursor: pointer;">
+                    </div>
+                    {% endif %}
+                    {% if product.image2 %}
+                    <div class="col-3">
+                        <img src="{{ product.image2.url }}" class="img-thumbnail" onclick="changeMainImage(this)" style="cursor: pointer;">
+                    </div>
+                    {% endif %}
+                    {% if product.image3 %}
+                    <div class="col-3">
+                        <img src="{{ product.image3.url }}" class="img-thumbnail" onclick="changeMainImage(this)" style="cursor: pointer;">
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Product Details -->
+        <div class="col-md-6">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'product_list' %}">Home</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'product_list' %}?category={{ product.category.id }}">{{ product.category.name }}</a></li>
+                    <li class="breadcrumb-item active">{{ product.name }}</li>
+                </ol>
+            </nav>
+            
+            <h1>{{ product.name }}</h1>
+            
+            <!-- Rating -->
+            <div class="mb-2">
+                <div class="rating-stars">
+                    {% for i in "12345"|make_list %}
+                        {% if forloop.counter <= avg_rating|floatformat:"0" %}
+                            <i class="fas fa-star text-warning"></i>
+                        {% elif forloop.counter <= avg_rating|add:"0.5" %}
+                            <i class="fas fa-star-half-alt text-warning"></i>
+                        {% else %}
+                            <i class="far fa-star text-warning"></i>
+                        {% endif %}
+                    {% endfor %}
+                    <span class="text-muted">({{ reviews.count }} reviews)</span>
+                </div>
+            </div>
+            
+            <!-- Price -->
+            <div class="mb-3">
+                {% if product.compare_price %}
+                    <span class="text-muted text-decoration-line-through fs-5">${{ product.compare_price }}</span>
+                    <span class="text-primary fs-2 fw-bold ms-2">${{ product.price }}</span>
+                    <span class="badge bg-danger ms-2">Save ${{ product.compare_price|floatformat:2|add:product.price|floatformat:2 }}</span>
+                {% else %}
+                    <span class="text-primary fs-2 fw-bold">${{ product.price }}</span>
+                {% endif %}
+            </div>
+            
+            <!-- Stock Status -->
+            <div class="mb-3">
+                {% if product.in_stock %}
+                    <span class="text-success"><i class="fas fa-check-circle"></i> In Stock ({{ product.stock }} available)</span>
+                {% else %}
+                    <span class="text-danger"><i class="fas fa-times-circle"></i> Out of Stock</span>
+                {% endif %}
+            </div>
+            
+            <!-- Description -->
+            <div class="mb-4">
+                <h5>Description</h5>
+                <p>{{ product.description }}</p>
+            </div>
+            
+            <!-- Action Buttons - FIXED WISHLIST BUTTON -->
+            <div class="mb-4">
+                <div class="row g-2">
+                    {% if product.in_stock %}
+                        <div class="col">
+                            <a href="{% url 'add_to_cart' product.id %}" class="btn btn-primary btn-lg w-100 add-to-cart-btn" data-product-id="{{ product.id }}">
+                                <i class="fas fa-cart-plus"></i> Add to Cart
+                            </a>
+                        </div>
+                    {% else %}
+                        <div class="col">
+                            <button class="btn btn-secondary btn-lg w-100" disabled>
+                                <i class="fas fa-times-circle"></i> Out of Stock
+                            </button>
+                        </div>
+                    {% endif %}
+                    
+                    <!-- FIXED: Wishlist Button with proper state -->
+                    <div class="col-auto">
+                        {% if user.is_authenticated %}
+                            {% if in_wishlist %}
+                                <a href="{% url 'remove_from_wishlist' product.id %}" class="btn btn-danger btn-lg wishlist-btn" data-product-id="{{ product.id }}" data-action="remove" data-next="{{ request.path }}">
+                                    <i class="fas fa-heart"></i>
+                                </a>
+                            {% else %}
+                                <a href="{% url 'add_to_wishlist' product.id %}" class="btn btn-outline-danger btn-lg wishlist-btn" data-product-id="{{ product.id }}" data-action="add" data-next="{{ request.path }}">
+                                    <i class="fas fa-heart"></i>
+                                </a>
+                            {% endif %}
+                        {% else %}
+                            <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-outline-danger btn-lg">
+                                <i class="fas fa-heart"></i>
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Product Info -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h6>Product Information</h6>
+                    <ul class="list-unstyled">
+                        <li><strong>Category:</strong> {{ product.category.name }}</li>
+                        <li><strong>SKU:</strong> #{{ product.id }}</li>
+                        <li><strong>Added:</strong> {{ product.created_at|date:"F d, Y" }}</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- Share Buttons -->
+            <div class="share-buttons">
+                <span>Share:</span>
+                <a href="#" class="text-primary ms-2"><i class="fab fa-facebook"></i></a>
+                <a href="#" class="text-info ms-2"><i class="fab fa-twitter"></i></a>
+                <a href="#" class="text-danger ms-2"><i class="fab fa-pinterest"></i></a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Reviews Section -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <h3>Customer Reviews</h3>
+            <hr>
+            
+            {% if user.is_authenticated %}
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5>Write a Review</h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="post">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                <label class="form-label">Rating</label>
+                                {{ review_form.rating }}
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Your Review</label>
+                                {{ review_form.comment }}
+                            </div>
+                            <button type="submit" class="btn btn-primary">Submit Review</button>
+                        </form>
+                    </div>
+                </div>
+            {% endif %}
+            
+            {% if reviews %}
+                {% for review in reviews %}
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <strong>{{ review.user.username }}</strong>
+                                    <div class="rating-stars">
+                                        {% for i in "12345"|make_list %}
+                                            {% if forloop.counter <= review.rating %}
+                                                <i class="fas fa-star text-warning"></i>
+                                            {% else %}
+                                                <i class="far fa-star text-warning"></i>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                <small class="text-muted">{{ review.created_at|date:"F d, Y" }}</small>
+                            </div>
+                            <p class="mt-2">{{ review.comment }}</p>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-muted">No reviews yet. Be the first to review this product!</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Related Products -->
+    {% if related_products %}
+        <div class="row mt-5">
+            <div class="col-12">
+                <h3>Related Products</h3>
+                <hr>
+                <div class="row">
+                    {% for related in related_products %}
+                        <div class="col-md-3 col-sm-6 mb-4">
+                            <div class="card h-100">
+                                <img src="{{ related.image_url }}" class="card-img-top" alt="{{ related.name }}" style="height: 150px; object-fit: cover;">
+                                <div class="card-body">
+                                    <h6 class="card-title">{{ related.name|truncatechars:25 }}</h6>
+                                    <p class="card-text text-primary fw-bold">${{ related.price }}</p>
+                                    <a href="{% url 'product_detail' related.id related.slug %}" class="btn btn-sm btn-outline-primary w-100">View Product</a>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Change main product image when thumbnail is clicked
+function changeMainImage(element) {
+    const mainImage = document.getElementById('main-product-image');
+    if (mainImage) {
+        mainImage.src = element.src;
+    }
+}
+
+// Add to cart with AJAX
+document.addEventListener('DOMContentLoaded', function() {
+    const addToCartButtons = document.querySelectorAll('.add-to-cart-btn');
+    
+    addToCartButtons.forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.preventDefault();
+            const productId = this.getAttribute('data-product-id');
+            const url = this.getAttribute('href');
+            
+            // Show loading state
+            const originalText = this.innerHTML;
+            this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Adding...';
+            this.disabled = true;
+            
+            // Make AJAX request
+            fetch(url, {
+                method: 'GET',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showNotification(data.message, 'success');
+                    // Update cart count in navbar
+                    const cartCount = document.querySelector('.badge.bg-danger');
+                    if (cartCount) {
+                        cartCount.textContent = data.cart_total;
+                        if (data.cart_total === 0) {
+                            cartCount.style.display = 'none';
+                        } else {
+                            cartCount.style.display = 'inline-block';
+                        }
+                    }
+                } else {
+                    showNotification(data.message || 'Error adding to cart', 'danger');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showNotification('Error adding to cart. Please try again.', 'danger');
+            })
+            .finally(() => {
+                // Reset button
+                this.innerHTML = originalText;
+                this.disabled = false;
+            });
+        });
+    });
+    
+    // FIXED: Wishlist AJAX functionality
+    const wishlistButtons = document.querySelectorAll('.wishlist-btn');
+    
+    wishlistButtons.forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.preventDefault();
+            const productId = this.getAttribute('data-product-id');
+            const action = this.getAttribute('data-action');
+            const nextUrl = this.getAttribute('data-next') || window.location.pathname;
+            let url = this.href;
+            
+            // Add next parameter to URL
+            if (!url.includes('next=')) {
+                url += (url.includes('?') ? '&' : '?') + 'next=' + encodeURIComponent(nextUrl);
+            }
+            
+            // Show loading state
+            const originalIcon = this.innerHTML;
+            this.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            this.disabled = true;
+            
+            fetch(url, {
+                method: 'GET',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showNotification(data.message, 'success');
+                    
+                    // Toggle button appearance
+                    if (action === 'add') {
+                        this.classList.remove('btn-outline-danger');
+                        this.classList.add('btn-danger');
+                        this.setAttribute('data-action', 'remove');
+                        // Update href for remove action
+                        const newUrl = `/wishlist/remove/${productId}/`;
+                        this.href = newUrl + (newUrl.includes('?') ? '&' : '?') + 'next=' + encodeURIComponent(nextUrl);
+                    } else {
+                        this.classList.remove('btn-danger');
+                        this.classList.add('btn-outline-danger');
+                        this.setAttribute('data-action', 'add');
+                        // Update href for add action
+                        const newUrl = `/wishlist/add/${productId}/`;
+                        this.href = newUrl + (newUrl.includes('?') ? '&' : '?') + 'next=' + encodeURIComponent(nextUrl);
+                    }
+                } else {
+                    showNotification(data.message || 'Error updating wishlist', 'danger');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showNotification('Error updating wishlist', 'danger');
+            })
+            .finally(() => {
+                this.innerHTML = originalIcon;
+                this.disabled = false;
+            });
+        });
+    });
+});
+
+// Show notification function
+function showNotification(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed top-0 end-0 m-3`;
+    alertDiv.style.zIndex = '9999';
+    alertDiv.style.minWidth = '300px';
+    alertDiv.innerHTML = `
+        <i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i>
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    document.body.appendChild(alertDiv);
+    
+    setTimeout(() => {
+        alertDiv.style.opacity = '0';
+        setTimeout(() => {
+            alertDiv.remove();
+        }, 300);
+    }, 3000);
+}
+
+// Get CSRF token (if needed for POST requests)
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+</script>
+{% endblock %}
